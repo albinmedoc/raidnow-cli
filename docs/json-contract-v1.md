@@ -45,6 +45,8 @@ JSON does not change typed process exits:
 
 Consumers must ignore unknown fields. V1 may add optional fields, but existing fields will not be removed or change type or meaning. Such a breaking change requires a new schema version.
 
+Raid objects may include `endsAt`, the authoritative Raid NOW `rpl_date_end` deadline normalized from Asia/Tokyo wall time to a canonical UTC RFC 3339 instant at whole-second precision. The field is omitted when upstream does not provide it; a present malformed upstream value fails closed instead of being guessed or derived locally.
+
 Pin the CLI's Docker image version in deployments. `raidnow --json version` reports the CLI version in `data.version` for diagnostics and smoke tests; it does not replace image pinning.
 
 ## Secrets

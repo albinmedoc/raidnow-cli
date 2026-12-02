@@ -167,6 +167,22 @@ func TestFindRaidStoresOnlyExactHostTrainerCode(t *testing.T) {
 	}
 }
 
+func TestFindRaidRejectsMalformedPresentEndTime(t *testing.T) {
+	for _, value := range []string{
+		`null`, `""`, `" "`, `123`, `{}`, `[]`,
+		`"2026-12-03 00:19:04"`, `"2026/12/03 00:19"`,
+		`"2026/12/03 00:19:04.123"`, `"2026/02/30 00:19:04"`,
+	} {
+		server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
+			_, _ = response.Write([]byte(`[{"rpl_id":"raid-2","rpl_date_end":` + value + `}]`))
+		}))
+		client := mustClient(t, Config{Endpoint: server.URL, HTTPClient: server.Client(), AllowInsecureHTTP: true})
+		_, err := client.FindRaid(context.Background(), "token", "raid-2", CallOptions{})
+		server.Close()
+		assertExitCode(t, err, output.ExitUpstreamRejection)
+	}
+}
+
 func TestListRaidPlayersNormalizesCountryRatingsAndCounts(t *testing.T) {
 	fixture, err := os.ReadFile("testdata/child_list_mixed.json")
 	if err != nil {
