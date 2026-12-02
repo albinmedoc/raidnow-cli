@@ -197,6 +197,12 @@ func TestListRaidPlayersNormalizesCountryRatingsAndCounts(t *testing.T) {
 	if !got.Players[0].Ready || !got.Players[0].IsMe || got.Players[0].Level != 50 {
 		t.Fatalf("first player=%#v", got.Players[0])
 	}
+	if got.Players[0].KickAvailableAt != "2026-12-02T03:01:21Z" {
+		t.Fatalf("kick available at=%q", got.Players[0].KickAvailableAt)
+	}
+	if got.Players[1].KickAvailableAt != "" {
+		t.Fatalf("missing insertion time must remain unavailable: %#v", got.Players[1])
+	}
 	assertExactForm(t, captured, url.Values{"type": {"child_list"}, "parid": {"raid-1"}, "lang": {"1"}, "token": {"token"}})
 }
 
@@ -245,6 +251,15 @@ func TestListRaidPlayersRejectsMalformedOptionalPlayerFields(t *testing.T) {
 		{name: "fallback rating invalid text", entry: `"pc_raid_evaluate_score_guest":"invalid"`},
 		{name: "fallback rating fractional text", entry: `"pc_raid_evaluate_score_guest":"1.5"`},
 		{name: "fallback malformed despite primary", entry: `"evaluatescore_guest":"5","pc_raid_evaluate_score_guest":{}`},
+		{name: "insert object", entry: `"rplc_insert":{}`},
+		{name: "insert array", entry: `"rplc_insert":[]`},
+		{name: "insert boolean", entry: `"rplc_insert":true`},
+		{name: "insert number", entry: `"rplc_insert":123`},
+		{name: "insert null", entry: `"rplc_insert":null`},
+		{name: "insert blank", entry: `"rplc_insert":" "`},
+		{name: "insert fractional dot timestamp", entry: `"rplc_insert":"2026-12-02 12:00:00.123"`},
+		{name: "insert fractional comma timestamp", entry: `"rplc_insert":"2026-12-02 12:00:00,123"`},
+		{name: "insert malformed timestamp", entry: `"rplc_insert":"not-a-time"`},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
