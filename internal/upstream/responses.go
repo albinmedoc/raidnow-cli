@@ -614,12 +614,33 @@ func decodeRaidEntry(entry map[string]any) (domain.Raid, bool) {
 	if !ok {
 		return domain.Raid{}, false
 	}
+	endsAt, ok := normalizeRaidEndsAt(entry)
+	if !ok {
+		return domain.Raid{}, false
+	}
 	hostTrainerCode := exactHostTrainerCode(entry["rpl_code"])
 	return domain.Raid{
 		ID: id, HostTrainerCode: hostTrainerCode, Rank: rank, PokemonID: pokemon, HostName: host, HostLevel: hostLevel, Country: country,
-		Weather: weather, MaxUsers: maxUsers, Count: count, ReadyCount: readyCount, JoinState: joinState,
+		Weather: weather, MaxUsers: maxUsers, Count: count, ReadyCount: readyCount, EndsAt: endsAt, JoinState: joinState,
 		Deleted: deleted, IsMe: isMe, MinimumGuestLevel: minimumGuestLevel,
 	}, true
+}
+
+func normalizeRaidEndsAt(entry map[string]any) (string, bool) {
+	value, present := entry["rpl_date_end"]
+	if !present {
+		return "", true
+	}
+	text, ok := boundedScalar(value, true)
+	if !ok || len(text) != len("2006/01/02 15:04:05") {
+		return "", false
+	}
+	const layout = "2006/01/02 15:04:05"
+	endsAt, err := time.ParseInLocation(layout, text, time.FixedZone("JST", 9*60*60))
+	if err != nil || endsAt.Format(layout) != text {
+		return "", false
+	}
+	return endsAt.UTC().Format(time.RFC3339), true
 }
 
 func exactHostTrainerCode(value any) string {

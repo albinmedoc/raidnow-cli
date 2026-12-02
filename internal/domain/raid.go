@@ -57,6 +57,7 @@ type Raid struct {
 	MaxUsers          int    `json:"maxUsers"`
 	Count             int    `json:"count"`
 	ReadyCount        int    `json:"readyCount"`
+	EndsAt            string `json:"endsAt,omitempty"`
 	JoinState         *int   `json:"joinState,omitempty"`
 	Deleted           bool   `json:"deleted"`
 	IsMe              bool   `json:"isMe"`

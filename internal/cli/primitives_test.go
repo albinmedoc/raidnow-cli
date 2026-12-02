@@ -774,14 +774,14 @@ func TestRaidGetReturnsNotFoundForValidAbsence(t *testing.T) {
 	}
 }
 
-func TestRaidGetJSONMarksAndWarnsAboutHostTrainerCode(t *testing.T) {
-	raid := &domain.Raid{ID: "raid-9", Rank: "5", PokemonID: "150", Count: 2, HostTrainerCode: "123456789012"}
+func TestRaidGetJSONIncludesEndTimeAndMarksHostTrainerCode(t *testing.T) {
+	raid := &domain.Raid{ID: "raid-9", Rank: "5", PokemonID: "150", Count: 2, EndsAt: "2026-12-02T15:19:04Z", HostTrainerCode: "123456789012"}
 	operations := &stubRaidOperations{found: raid}
 	stdout, err := runPrimitiveCommand(t, operations, "token\n", "--json", "raid", "get", "--raid-id", "raid-9")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"command":"raid get"`, `"status":"found"`, `"hostTrainerCode":"123456789012"`, `"containsSecret":true`, `"warnings":["Värdens tränarkod är hemlig; hantera den säkert."]`} {
+	for _, want := range []string{`"command":"raid get"`, `"status":"found"`, `"endsAt":"2026-12-02T15:19:04Z"`, `"hostTrainerCode":"123456789012"`, `"containsSecret":true`, `"warnings":["Värdens tränarkod är hemlig; hantera den säkert."]`} {
 		if !strings.Contains(stdout, want) {
 			t.Fatalf("stdout=%q missing %s", stdout, want)
 		}

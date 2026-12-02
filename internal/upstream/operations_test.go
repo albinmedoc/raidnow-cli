@@ -2,11 +2,13 @@ package upstream
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/albinmedoc/raidnow-cli/internal/domain"
@@ -51,7 +53,7 @@ func TestListRaidsPostsExactQueryAndNormalizesObjectList(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		_ = request.ParseForm()
 		captured = request.PostForm
-		_, _ = response.Write([]byte(`{"status":"success","list":[{"rpl_id":"raid-1","rpl_rank":"5","rpl_pokemon":"ギラティナ(オリジン)","rpl_tid":"HostName","rpl_level":"50","rpl_country_code":"se","rpl_weather":1,"rpl_maxuser":"10","cnt":3,"readycnt":"2","join":1}]}`))
+		_, _ = response.Write([]byte(`{"status":"success","list":[{"rpl_id":"raid-1","rpl_rank":"5","rpl_pokemon":"ギラティナ(オリジン)","rpl_tid":"HostName","rpl_level":"50","rpl_country_code":"se","rpl_weather":1,"rpl_maxuser":"10","cnt":3,"readycnt":"2","join":1,"rpl_date_end":"2026/12/03 00:19:04"}]}`))
 	}))
 	defer server.Close()
 	client := mustClient(t, Config{Endpoint: server.URL, HTTPClient: server.Client(), AllowInsecureHTTP: true})
@@ -63,9 +65,13 @@ func TestListRaidsPostsExactQueryAndNormalizesObjectList(t *testing.T) {
 		t.Fatalf("list raids: %v", err)
 	}
 	join := 1
-	want := []domain.Raid{{ID: "raid-1", Rank: "5", PokemonID: "ギラティナ(オリジン)", HostName: "HostName", HostLevel: 50, Country: "se", Weather: 1, MaxUsers: 10, Count: 3, ReadyCount: 2, JoinState: &join}}
+	want := []domain.Raid{{ID: "raid-1", Rank: "5", PokemonID: "ギラティナ(オリジン)", HostName: "HostName", HostLevel: 50, Country: "se", Weather: 1, MaxUsers: 10, Count: 3, ReadyCount: 2, EndsAt: "2026-12-02T15:19:04Z", JoinState: &join}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("raids = %#v, want %#v", got, want)
+	}
+	encoded, err := json.Marshal(got[0])
+	if err != nil || !strings.Contains(string(encoded), `"endsAt":"2026-12-02T15:19:04Z"`) {
+		t.Fatalf("raid json=%s err=%v", encoded, err)
 	}
 	assertExactForm(t, captured, url.Values{
 		"type": {"par_list"}, "possible": {"false"}, "filter[]": {"egg", "ザシアン"}, "page": {"2"}, "firstaccess": {"0"},
