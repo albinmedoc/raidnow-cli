@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/albinmedoc/raidnow-cli/internal/domain"
 )
@@ -331,10 +332,31 @@ func decodeRaidPlayer(entry map[string]any) (domain.RaidPlayer, bool) {
 	if !ok {
 		return domain.RaidPlayer{}, false
 	}
+	kickAvailableAt, ok := normalizeKickAvailableAt(entry)
+	if !ok {
+		return domain.RaidPlayer{}, false
+	}
 	return domain.RaidPlayer{
 		ID: id, TrainerName: name, Level: level, Country: country,
-		Rating: rating, Ready: ready, IsMe: isMe,
+		Rating: rating, Ready: ready, IsMe: isMe, KickAvailableAt: kickAvailableAt,
 	}, true
+}
+
+func normalizeKickAvailableAt(entry map[string]any) (string, bool) {
+	value, present := entry["rplc_insert"]
+	if !present {
+		return "", true
+	}
+	text, ok := boundedScalar(value, true)
+	if !ok || len(text) != len("2006-01-02 15:04:05") {
+		return "", false
+	}
+	const layout = "2006-01-02 15:04:05"
+	joinedAt, err := time.ParseInLocation(layout, text, time.FixedZone("JST", 9*60*60))
+	if err != nil || joinedAt.Format(layout) != text {
+		return "", false
+	}
+	return joinedAt.Add(81 * time.Second).UTC().Format(time.RFC3339), true
 }
 
 func decodeObject(raw json.RawMessage) (map[string]any, error) {

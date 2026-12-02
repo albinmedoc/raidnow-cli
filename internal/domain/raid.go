@@ -27,13 +27,14 @@ type QueueCheck struct {
 }
 
 type RaidPlayer struct {
-	ID          string `json:"id,omitempty"`
-	TrainerName string `json:"trainerName,omitempty"`
-	Level       int    `json:"level"`
-	Country     string `json:"country,omitempty"`
-	Rating      *int   `json:"rating"`
-	Ready       bool   `json:"ready"`
-	IsMe        bool   `json:"isMe"`
+	ID              string `json:"id,omitempty"`
+	TrainerName     string `json:"trainerName,omitempty"`
+	Level           int    `json:"level"`
+	Country         string `json:"country,omitempty"`
+	Rating          *int   `json:"rating"`
+	Ready           bool   `json:"ready"`
+	IsMe            bool   `json:"isMe"`
+	KickAvailableAt string `json:"kickAvailableAt,omitempty"`
 }
 
 type RaidPlayers struct {
